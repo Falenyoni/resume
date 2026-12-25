@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Setting Up a Dual-Stack VPC Using AWS CDK in C# | Bongani Nyoni</title><meta name="description" content="A step-by-step guide to setting up a dual-stack (IPv4 and IPv6) Virtual Private Cloud using AWS CDK with C#."><link rel="canonical" href="https://nyonibongani.com/blog/setting-up-dual-stack-vpc.html"><meta property="og:type" content="article"><meta property="og:title" content="Setting Up a Dual-Stack VPC Using AWS CDK in C# | Bongani Nyoni"><meta property="og:description" content="A step-by-step guide to setting up a dual-stack (IPv4 and IPv6) Virtual Private Cloud using AWS CDK with C#."><meta property="og:url" content="https://nyonibongani.com/blog/setting-up-dual-stack-vpc.html"><meta property="og:image" content="https://nyonibongani.com/assets/headshot.jpg"><meta name="twitter:card" content="summary"><link rel="icon" href="/assets/headshot.jpg" type="image/jpeg"><script>document.documentElement.classList.add("js");try{const t=localStorage.getItem("bongani-portfolio-theme")||localStorage.getItem("theme");document.documentElement.dataset.theme=t==="light"||t==="dark"?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch{}</script><link rel="stylesheet" href="/assets/portfolio.css"></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><div class="wrap header-content"><a href="/" class="wordmark"><span class="monogram" aria-hidden="true">BN.</span><span><span class="brand-name">Bongani Nyoni</span><span class="brand-title">Software engineer &amp; founder</span></span></a><nav id="site-nav" class="nav" aria-label="Main navigation"><a href="/">Home</a><a href="/about.html">About</a><a href="/experience.html">Experience</a><a href="/work.html">Work</a><a href="/writing.html" aria-current="page">Writing</a><a href="/contact.html">Contact</a></nav><div class="controls"><button type="button" class="icon-button" data-theme-toggle aria-label="Switch to dark mode" title="Switch theme">☾</button><button type="button" class="icon-button menu-toggle" data-menu-toggle aria-controls="site-nav" aria-expanded="false" aria-label="Open menu"><span class="menu-icon" aria-hidden="true"></span></button></div></div></header>
+<main id="main"><article class="wrap article"><div class="breadcrumb"><a href="/">Home</a> / <a href="/writing.html">Writing</a></div><p class="eyebrow">AWS</p><h1>Setting Up a Dual-Stack VPC Using AWS CDK in C#</h1><p class="small">AWS · 8 Jun 2023 · 1 min read</p><p class="notice">From the technical writing archive. Examples reflect the original article and may need updating for newer versions.</p><p>Cloud infrastructure management has evolved significantly over the
+years, with Infrastructure as Code (IaC) becoming the standard practice
+for deploying and managing cloud resources. AWS Cloud Development Kit
+(CDK) is one of the powerful IaC frameworks that allows you to define
+your infrastructure using familiar programming languages.</p>
+<p>In this guide, I'll walk you through setting up a dual-stack (IPv4
+and IPv6) Virtual Private Cloud (VPC) using AWS CDK with C#.</p>
+<h2 id="prerequisites">Prerequisites</h2>
+<p>Before we start, make sure you have the following installed:</p>
+<ul>
+<li><a href="https://dotnet.microsoft.com/download">.NET Core SDK</a>
+(3.1 or later)</li>
+<li><a
+href="https://docs.aws.amazon.com/cdk/latest/guide/getting_started.html">AWS
+CDK</a></li>
+<li><a href="https://aws.amazon.com/cli/">AWS CLI</a> configured with
+appropriate credentials</li>
+</ul>
+<h2 id="project-setup">Project Setup</h2>
+<p>First, let's create a new CDK project:</p>
+<pre class="bash"><code>mkdir DualStackVpcCdk
+cd DualStackVpcCdk
+cdk init app --language csharp</code></pre>
+<p>This will create a new CDK project with the necessary files and
+structure.</p>
+<h2 id="implementing-the-dual-stack-vpc">Implementing the Dual-Stack
+VPC</h2>
+<p>Open the <code>src/DualStackVpcCdk/DualStackVpcCdkStack.cs</code>
+file and replace its contents with the following code:</p>
+<pre class="csharp"><code>using Amazon.CDK;
+using Amazon.CDK.AWS.EC2;
+using System.Collections.Generic;
+
+namespace DualStackVpcCdk
+{
+    public class DualStackVpcCdkStack : Stack
+    {
+        public DualStackVpcCdkStack(Construct scope, string id, IStackProps props = null) : base(scope, id, props)
+        {
+            // Create a VPC with dual-stack support
+            var vpc = new Vpc(this, &quot;DualStackVpc&quot;, new VpcProps
+            {
+                MaxAzs = 2,
+                IpAddresses = IpAddresses.Ipv4AndIpv6,
+                NatGateways = 1,
+                SubnetConfiguration = new[]
+                {
+                    new SubnetConfiguration
+                    {
+                        CidrMask = 24,
+                        Name = &quot;Public&quot;,
+                        SubnetType = SubnetType.PUBLIC
+                    },
+                    new SubnetConfiguration
+                    {
+                        CidrMask = 24,
+                        Name = &quot;Private&quot;,
+                        SubnetType = SubnetType.PRIVATE_WITH_EGRESS
+                    }
+                }
+            });
+
+            // Output the VPC ID
+            new CfnOutput(this, &quot;VpcId&quot;, new CfnOutputProps
+            {
+                Value = vpc.VpcId,
+                Description = &quot;The ID of the Dual-Stack VPC&quot;
+            });
+        }
+    }
+}</code></pre>
+<p>In this code, we're creating a VPC with both IPv4 and IPv6 addressing
+using the <code>IpAddresses.Ipv4AndIpv6</code> property. We're also
+configuring public and private subnets across two availability
+zones.</p>
+<h2 id="deploying-the-stack">Deploying the Stack</h2>
+<p>Now, let's build and deploy our stack:</p>
+<pre class="bash"><code>dotnet build
+cdk deploy</code></pre>
+<p>This will synthesize a CloudFormation template from our CDK code and
+deploy it to AWS.</p>
+<h2 id="verifying-the-deployment">Verifying the Deployment</h2>
+<p>Once the deployment is complete, you can verify that your VPC has
+been created with dual-stack support by checking the AWS Management
+Console or using the AWS CLI:</p>
+<pre class="bash"><code>aws ec2 describe-vpcs --vpc-ids &lt;your-vpc-id&gt;</code></pre>
+<p>You should see that your VPC has both IPv4 and IPv6 CIDR blocks
+associated with it.</p>
+<h2 id="conclusion">Conclusion</h2>
+<p>In this guide, we've learned how to set up a dual-stack VPC using AWS
+CDK in C#. Dual-stack VPCs provide support for both IPv4 and IPv6
+traffic, which is becoming increasingly important as the internet
+transitions to IPv6.</p>
+<p>By using AWS CDK, we can define our infrastructure in a familiar
+programming language, which makes it easier to version control, test,
+and maintain our infrastructure code.</p>
+<p>Happy coding!</p>
+<div class="buttons"><button type="button" class="button secondary" data-share>Share article</button><a href="/writing.html" class="button">All articles</a></div><p role="status" class="small" data-share-status></p></article></main>
+<footer class="footer"><div class="wrap footer-inner"><div><a class="footer-name" href="/">Bongani Nyoni</a><p>© <span data-year>2026</span> Bongani Nyoni</p></div><nav class="footer-links" aria-label="Footer"><a href="/about.html">About</a><a href="/work.html">Work</a><a href="/writing.html">Writing</a><a href="/contact.html">Contact</a><a href="/assets/Bongani%20-Nyoni-CV.pdf" download>CV</a><a href="/privacy.html">Privacy</a><a href="https://github.com/Falenyoni">GitHub</a><a href="https://www.linkedin.com/in/bonganinyoni/">LinkedIn</a></nav></div></footer>
+<script src="/assets/portfolio.js" defer></script></body></html>
