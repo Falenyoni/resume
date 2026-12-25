@@ -14,6 +14,15 @@ for p in pages:
             path=ROOT/unquote(urlsplit(url).path.lstrip('/'))
             if path.is_dir():path=path/'index.html'
             assert path.is_file(),(p,url)
+published='/blog/setting-up-dual-stack-vpc.html'
+for p in [ROOT/'index.html',ROOT/'writing.html']:
+    doc=html.parse(str(p))
+    assert doc.xpath('//article[contains(concat(" ",normalize-space(@class)," ")," article-row ")]//h3/a/@href')==[published],p
+assert 'https://nyonibongani.com'+published in (ROOT/'sitemap.xml').read_text()
+for p in (ROOT/'blog').glob('*.html'):
+    if p.name != 'setting-up-dual-stack-vpc.html':
+        assert html.parse(str(p)).xpath('//meta[@name="robots" and contains(@content,"noindex")]'),p
+        assert 'https://nyonibongani.com/blog/'+p.name not in (ROOT/'sitemap.xml').read_text(),p
 print(f'Passed static checks on {len(pages)} pages: heading, SEO metadata and local links.')
 if '--static-only' in sys.argv:
     sys.exit(0)
@@ -40,8 +49,8 @@ with sync_playwright() as pw:
         assert page.locator('main h1').is_visible()
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),u
     page.goto(base+'/writing.html')
-    assert page.locator('.article-row').count()==4
-    page.get_by_role('link',name='Modern CSS Features You Should Be Using Today').click()
+    assert page.locator('.article-row').count()==1
+    page.get_by_role('link',name='Setting Up a Dual-Stack VPC Using AWS CDK in C#').click()
     assert page.locator('pre').count()>0
     page.goto(base+'/contact.html')
     page.locator('#name').fill('Test Visitor');page.locator('#email').fill('test@example.com');page.locator('#subject').fill('Test message');page.locator('#message').fill('This is a synthetic test of the contact form.')
