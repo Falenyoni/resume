@@ -13,7 +13,10 @@ python3 scripts/smoke_test.py --static-only
 node scripts/test_interactions.cjs
 ```
 
-The build requires Python 3 and Pandoc. Static checks require lxml.
+The build requires Python 3 and Pandoc. To regenerate the public CV, run
+`python3 scripts/build_cv.py` (requires ReportLab and Liberation Sans fonts; set
+`CV_FONT_DIR` if the fonts are in a different directory). This updates both the
+new and legacy PDF filenames. Static checks require lxml.
 For a complete browser test, install Playwright and its Chromium browser, then run
 `python3 -m http.server 8791` in the repository root and
 `python3 scripts/smoke_test.py` in a second terminal.
@@ -23,7 +26,7 @@ The test mocks EmailJS, so it does not send a real message.
 
 The public files to upload are the ten root HTML pages shown below, the four new
 `blog/*.html` pages, the named assets, `sitemap.xml` and `robots.txt`.
-Keep existing objects during this rollout, especially the unchanged CV and headshot.
+Keep existing objects during this rollout, especially the headshot. Both CV filenames point to the updated document so older links remain valid.
 Do not sync the entire repository or use `--delete`; source files are not needed on the site.
 
 If using a configured AWS CLI, set BUCKET to the existing website bucket name
@@ -36,7 +39,8 @@ aws s3 cp assets/portfolio.css "s3://$BUCKET/assets/portfolio.css" --content-typ
 aws s3 cp assets/portfolio.js "s3://$BUCKET/assets/portfolio.js" --content-type application/javascript
 aws s3 cp assets/contact-new.js "s3://$BUCKET/assets/contact-new.js" --content-type application/javascript
 aws s3 cp assets/headshot.jpg "s3://$BUCKET/assets/headshot.jpg"
-aws s3 cp 'assets/Bongani -Nyoni-CV.pdf' "s3://$BUCKET/assets/Bongani -Nyoni-CV.pdf"
+aws s3 cp assets/Bongani-Nyoni-CV.pdf "s3://$BUCKET/assets/Bongani-Nyoni-CV.pdf" --content-type application/pdf
+aws s3 cp 'assets/Bongani -Nyoni-CV.pdf' "s3://$BUCKET/assets/Bongani -Nyoni-CV.pdf" --content-type application/pdf
 aws s3 cp blog/ "s3://$BUCKET/blog/" --recursive --exclude '*' --include '*.html' --content-type text/html
 for page in about experience expertise work research writing ventures contact privacy; do
   aws s3 cp "$page.html" "s3://$BUCKET/$page.html" --content-type text/html
