@@ -2,9 +2,10 @@
 """Build the personal portfolio as static HTML. Requires Python 3 and Pandoc."""
 from pathlib import Path
 from html import escape as esc
+from html.parser import HTMLParser
 from datetime import date
 import json,re,subprocess
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 ROOT=Path(__file__).resolve().parents[1]
 SITE='https://nyonibongani.com'
 CV='/assets/'+quote('Bongani-Nyoni-CV.pdf')
@@ -34,9 +35,44 @@ def layout(title,desc,body,path,active,article=False,contact=False,noindex=False
 <script src="/assets/portfolio.js" defer></script>'''
     if contact:head+='<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js" defer></script><script src="/assets/contact-new.js" defer></script>'
     return head+'</body></html>\n'
+def external_links_in_new_tabs(document):
+    """Set secure new-tab behavior on external HTTP(S) links, including Markdown articles."""
+    offsets=[0]
+    for line in document.splitlines(keepends=True):
+        offsets.append(offsets[-1]+len(line))
+
+    class ExternalLinkParser(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=False)
+            self.replacements=[]
+        def handle_starttag(self,tag,attrs):
+            if tag != 'a':
+                return
+            attributes=dict(attrs)
+            href=attributes.get('href') or ''
+            parsed=urlsplit(href)
+            if not (parsed.scheme in ('http','https') or href.startswith('//')):
+                return
+            if not parsed.hostname or parsed.hostname.lower() in ('nyonibongani.com','www.nyonibongani.com'):
+                return
+            attributes['target']='_blank'
+            rel=(attributes.get('rel') or '').split()
+            attributes['rel']=' '.join(dict.fromkeys([*rel,'noopener','noreferrer']))
+            attributes.setdefault('title','Opens in a new tab')
+            new_tag='<a'+''.join(' '+key+(f'="{esc(value,quote=True)}"' if value is not None else '') for key,value in attributes.items())+'>'
+            line,column=self.getpos()
+            start=offsets[line-1]+column
+            self.replacements.append((start,start+len(self.get_starttag_text()),new_tag))
+
+    parser=ExternalLinkParser()
+    parser.feed(document)
+    for start,end,new_tag in reversed(parser.replacements):
+        document=document[:start]+new_tag+document[end:]
+    return document
+
 def write(path,title,desc,body,active,**kwargs):
     p=ROOT/('index.html' if path=='/' else path.lstrip('/'))
-    p.parent.mkdir(exist_ok=True,parents=True);p.write_text(layout(title,desc,body,path,active,**kwargs),encoding='utf-8')
+    p.parent.mkdir(exist_ok=True,parents=True);p.write_text(external_links_in_new_tabs(layout(title,desc,body,path,active,**kwargs)),encoding='utf-8')
 def intro(title,summary,crumb=''):
     return f'<section class="wrap page-intro"><div class="breadcrumb"><a href="/">Home</a> / {crumb or esc(title)}</div><h1>{esc(title)}</h1><p>{esc(summary)}</p></section>'
 def tile(title,desc,category='',url='',label='Learn more',tags=()):

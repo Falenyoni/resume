@@ -5,10 +5,21 @@ from lxml import html
 import os,sys
 ROOT=Path(__file__).resolve().parents[1]
 pages=list(ROOT.glob('*.html'))+list((ROOT/'blog').glob('*.html'))
+external_count=0
 for p in pages:
     tree=html.parse(str(p));assert len(tree.xpath('//h1'))==1,p
     assert tree.xpath('//meta[@name="description"]'),p
     assert tree.xpath('//link[@rel="canonical"]'),p
+    for a in tree.xpath('//a[@href]'):
+        href=a.get('href')
+        parsed=urlsplit(href)
+        external=(parsed.scheme in ('http','https') or href.startswith('//')) and parsed.hostname not in ('nyonibongani.com','www.nyonibongani.com')
+        if external:
+            assert a.get('target') == '_blank',(p,href)
+            assert {'noopener','noreferrer'} <= set(a.get('rel','').split()),(p,href)
+            external_count+=1
+        else:
+            assert a.get('target') != '_blank',(p,href)
     for url in tree.xpath('//@href|//@src'):
         if url.startswith('/') and not url.startswith('//'):
             path=ROOT/unquote(urlsplit(url).path.lstrip('/'))
@@ -23,7 +34,7 @@ for p in (ROOT/'blog').glob('*.html'):
     if p.name != 'setting-up-dual-stack-vpc.html':
         assert html.parse(str(p)).xpath('//meta[@name="robots" and contains(@content,"noindex")]'),p
         assert 'https://nyonibongani.com/blog/'+p.name not in (ROOT/'sitemap.xml').read_text(),p
-print(f'Passed static checks on {len(pages)} pages: heading, SEO metadata and local links.')
+print(f'Passed static checks on {len(pages)} pages: heading, SEO metadata, local links, and {external_count} secure external new-tab links.')
 if '--static-only' in sys.argv:
     sys.exit(0)
 from playwright.sync_api import sync_playwright
