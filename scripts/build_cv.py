@@ -110,7 +110,8 @@ role('Systems Analyst / Software Developer','Shearwater Adventures','2014 - 2018
 ])
 add('<b>Earlier experience:</b> System Consultant, Soft-IT Consultants International (2011 - 2012); Data Capture Clerk, National Railways of Zimbabwe Contributory Pension Fund (2014).','small')
 section('Education')
-education('Bachelor of Engineering Technology Honours in Computer Engineering','Cape Peninsula University of Technology (CPUT)','2026 - In progress')
+education('Bachelor of Engineering Technology Honours in Computer Engineering','Cape Peninsula University of Technology (CPUT)','2026 - Awaiting graduation')
+add('<b>Research project:</b> Community energy monitoring and data-driven systems, exploring data ingestion, validation and comparative energy analytics.','small')
 education('Bachelor of Science Honours in Computer Science','National University of Science and Technology, Zimbabwe','2013')
 
 section('Independent work')
